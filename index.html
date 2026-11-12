@@ -76,6 +76,11 @@
       padding: 64px 0 24px;
     }
 
+    .brand-logo {
+      width: 170px; height: auto; margin: 0 auto 14px; display: block;
+      filter: drop-shadow(0 10px 30px rgba(0,0,0,.45));
+    }
+    @keyframes logoIn { from { opacity:0; transform: translateY(-10px) scale(.96);} to {opacity:1; transform:none;} }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -229,7 +234,7 @@
   <div class="wrap">
     <!-- ================= HERO ================= -->
     <header class="hero">
-      <span class="badge"><span class="dot"></span> Velvook</span>
+      <img class="brand-logo" src="images/logo-wordmark.png" alt="Velvook logo" width="170" height="98" />
       <h1 class="wordmark">Velvook</h1>
       <p class="tagline">Launching soon.</p>
       <div class="rocket" aria-hidden="true"><span>🚀</span></div>
