@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Velvook — Launching soon</title>
+  <meta name="description" content="Velvook is launching soon." />
+  <!-- ============================================================
+       Velvook "Launching soon" — single-page static site.
+       Premium dark-purple theme. Brand purple: #6B2D8B.
+       Everything (CSS + JS) is inline so it works from file://,
+       http, Vercel, or GitHub Pages with zero build step.
+       ============================================================ -->
+  <style>
+    /* ---------- Theme tokens ---------- */
+    :root {
+      --brand: #6B2D8B;          /* Velvook brand purple */
+      --brand-light: #a855d6;    /* lighter highlight purple */
+      --brand-glow: #c77dff;     /* bright accent / glow */
+      --bg-0: #0c0712;           /* near-black purple base */
+      --bg-1: #160a22;           /* deep purple */
+      --bg-2: #1e0f31;           /* panel purple */
+      --text: #f3ebfb;
+      --text-dim: #b9a7cf;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Radial + linear gradient wash for the "premium dark purple" feel */
+    body {
+      background:
+        radial-gradient(1200px 700px at 50% -10%, rgba(107,45,139,0.55), transparent 60%),
+        radial-gradient(900px 600px at 85% 20%, rgba(199,125,255,0.18), transparent 55%),
+        linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 55%, #080510 100%);
+    }
+
+    /* ---------- Starfield (decorative canvas behind everything) ---------- */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ---------- Layout ---------- */
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px 64px;
+    }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      min-height: 72vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 64px 0 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      border: 1px solid rgba(199,125,255,0.28);
+      background: rgba(107,45,139,0.18);
+      padding: 7px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+    .badge .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--brand-glow);
+      box-shadow: 0 0 10px var(--brand-glow);
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .wordmark {
+      margin: 26px 0 10px;
+      font-size: clamp(56px, 16vw, 148px);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #ffffff 0%, var(--brand-glow) 55%, var(--brand) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 10px 60px rgba(168,85,214,0.35);
+    }
+
+    .tagline {
+      margin: 0;
+      font-size: clamp(16px, 3.5vw, 22px);
+      color: var(--text-dim);
+      font-weight: 400;
+    }
+
+    /* ---------- Animated rocket ---------- */
+    .rocket {
+      margin: 30px auto 0;
+      font-size: clamp(42px, 9vw, 64px);
+      line-height: 1;
+      filter: drop-shadow(0 0 18px rgba(199,125,255,0.65));
+      animation: hover 3.2s ease-in-out infinite;
+      transform-origin: center;
+    }
+    .rocket span { display: inline-block; transform: rotate(-45deg); }
+    @keyframes hover {
+      0%,100% { transform: translateY(0); }
+      50%     { transform: translateY(-14px); }
+    }
+
+    /* ---------- Game section ---------- */
+    .game-section {
+      margin-top: 18px;
+      background: linear-gradient(180deg, rgba(30,15,49,0.9), rgba(12,7,18,0.9));
+      border: 1px solid rgba(199,125,255,0.22);
+      border-radius: var(--radius);
+      padding: 18px 18px 22px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    .game-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .game-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+    .game-head .hint {
+      font-size: 13px;
+      color: var(--text-dim);
+    }
+    .game-head .score {
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      color: var(--brand-glow);
+    }
+
+    .canvas-shell {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0a0614;
+      border: 1px solid rgba(199,125,255,0.15);
+    }
+    #game {
+      display: block;
+      width: 100%;
+      height: auto;       /* keeps 2:1 aspect from attribute ratio */
+      touch-action: manipulation;
+    }
+
+    /* Overlay (start / game over) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      background: rgba(12,7,18,0.72);
+      backdrop-filter: blur(2px);
+      cursor: pointer;
+      padding: 16px;
+    }
+    .overlay.hidden { display: none; }
+    .overlay .title { font-size: clamp(18px,4vw,26px); font-weight: 700; }
+    .overlay .sub { font-size: 14px; color: var(--text-dim); }
+    .overlay .cta {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--brand-glow);
+      border: 1px solid rgba(199,125,255,0.4);
+      border-radius: 999px;
+      padding: 8px 16px;
+      background: rgba(107,45,139,0.25);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    @media (max-width: 520px) {
+      .game-head .hint { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Decorative starfield -->
+  <canvas id="starfield" aria-hidden="true"></canvas>
+
+  <div class="wrap">
+    <!-- ================= HERO ================= -->
+    <header class="hero">
+      <span class="badge"><span class="dot"></span> Velvook</span>
+      <h1 class="wordmark">Velvook</h1>
+      <p class="tagline">Launching soon.</p>
+      <div class="rocket" aria-hidden="true"><span>🚀</span></div>
+    </header>
+
+    <!-- ================= GAME ================= -->
+    <section class="game-section" aria-label="Mini game">
+      <div class="game-head">
+        <h2>🚀 Rocket Run</h2>
+        <div class="score">Score <span id="score">0</span> &nbsp;·&nbsp; Best <span id="best">0</span></div>
+        <div class="hint">Press <strong>Space</strong> / tap / click to jump</div>
+      </div>
+
+      <div class="canvas-shell">
+        <!-- Internal resolution is fixed; CSS scales it responsively -->
+        <canvas id="game" width="800" height="300" role="img"
+                aria-label="Velvook rocket jump game"></canvas>
+
+        <!-- Start / Game-over overlay -->
+        <div class="overlay" id="overlay">
+          <div class="title" id="ov-title">Rocket Run</div>
+          <div class="sub" id="ov-sub">Jump the asteroids. How far can you fly?</div>
+          <div class="cta">Press Space / tap to play</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>© <span id="year"></span> Velvook</footer>
+  </div>
+
+  <script>
+  /* ================================================================
+     1) STARFIELD  — gentle drifting stars behind the page.
+     Purely decorative; its own tiny loop.
+     ================================================================ */
+  (function starfield() {
+    var c = document.getElementById('starfield');
+    var ctx = c.getContext('2d');
+    var stars = [];
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      c.width = Math.floor(window.innerWidth * dpr);
+      c.height = Math.floor(window.innerHeight * dpr);
+      // Recreate stars proportional to area
+      var count = Math.round((window.innerWidth * window.innerHeight) / 9000);
+      stars = [];
+      for (var i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * c.width,
+          y: Math.random() * c.height,
+          r: (Math.random() * 1.4 + 0.3) * dpr,
+          s: (Math.random() * 0.25 + 0.05) * dpr,   // drift speed
+          a: Math.random() * 0.6 + 0.2                // base alpha
+        });
+      }
+    }
+
+    function tick() {
+      ctx.clearRect(0, 0, c.width, c.height);
+      for (var i = 0; i < stars.length; i++) {
+        var st = stars[i];
+        st.y += st.s;
+        if (st.y > c.height) { st.y = 0; st.x = Math.random() * c.width; }
+        var tw = st.a + Math.sin((Date.now() / 700) + st.x) * 0.15; // twinkle
+        ctx.globalAlpha = Math.max(0, Math.min(1, tw));
+        ctx.fillStyle = '#c77dff';
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    tick();
+  })();
+
+
+  /* ================================================================
+     2) GAME — "Rocket Run": a Chrome-dino-style endless runner.
+     A little rocket hops over asteroid obstacles. Vanilla JS on a
+     fixed-resolution <canvas> (800x300), scaled by CSS.
+     Keyboard (Space/ArrowUp) + touch/click controls.
+     ================================================================ */
+  (function rocketRun() {
+    var canvas = document.getElementById('game');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width;   // 800 internal units
+    var H = canvas.height;  // 300 internal units
+
+    // ----- Palette (matches the purple theme) -----
+    var COL = {
+      ground:  '#3a1f55',
+      groundLine: '#6B2D8B',
+      rocket:  '#c77dff',
+      rocketBody: '#a855d6',
+      flame:   '#ffd166',
+      obstacle:'#6B2D8B',
+      obstacleEdge: '#a855d6',
+      text:    '#f3ebfb'
+    };
+
+    // ----- World constants -----
+    var GROUND_Y = H - 48;        // y of the ground surface
+    var GRAVITY  = 0.9;
+    var JUMP_V   = -15.5;
+    var START_SPEED = 6;
+    var MAX_SPEED   = 14;
+
+    // ----- Player (the rocket) -----
+    var player = {
+      x: 90, y: GROUND_Y, w: 34, h: 34,
+      vy: 0, onGround: true
+    };
+
+    // ----- Game state -----
+    var obstacles = [];
+    var speed = START_SPEED;
+    var score = 0;
+    var best = 0;
+    var spawnTimer = 0;
+    var nextSpawn = 70;
+    var running = false;
+    var gameOver = false;
+    var frame = 0;
+
+    var scoreEl = document.getElementById('score');
+    var bestEl  = document.getElementById('best');
+    var overlay = document.getElementById('overlay');
+    var ovTitle = document.getElementById('ov-title');
+    var ovSub   = document.getElementById('ov-sub');
+
+    // Restore best score if available (localStorage may be blocked on file://)
+    try {
+      var saved = window.localStorage && localStorage.getItem('velvook_best');
+      if (saved) { best = parseInt(saved, 10) || 0; bestEl.textContent = best; }
+    } catch (e) { /* ignore */ }
+
+    // ----- Reset / start a fresh run -----
+    function reset() {
+      obstacles = [];
+      speed = START_SPEED;
+      score = 0;
+      spawnTimer = 0;
+      nextSpawn = 70;
+      frame = 0;
+      player.y = GROUND_Y;
+      player.vy = 0;
+      player.onGround = true;
+      gameOver = false;
+      scoreEl.textContent = '0';
+    }
+
+    function startGame() {
+      reset();
+      running = true;
+      overlay.classList.add('hidden');
+    }
+
+    // ----- Jump action (shared by all inputs) -----
+    function jump() {
+      if (!running) { startGame(); return; }
+      if (player.onGround) {
+        player.vy = JUMP_V;
+        player.onGround = false;
+      }
+    }
+
+    // ----- Spawn an asteroid obstacle -----
+    function spawnObstacle() {
+      var tall = Math.random() < 0.3;
+      var h = tall ? 46 : 30;
+      var w = 20 + Math.random() * 22;
+      obstacles.push({ x: W + 10, y: GROUND_Y, w: w, h: h, passed: false });
+    }
+
+    // ----- Collision test (AABB, slightly forgiving) -----
+    function hits(a, b) {
+      var pad = 4;
+      return (a.x + pad) < (b.x + b.w) &&
+             (a.x + a.w - pad) > b.x &&
+             (a.y - a.h + pad) < (b.y) &&
+             (a.y) > (b.y - b.h + pad);
+    }
+
+    // ----- End the run -----
+    function endGame() {
+      running = false;
+      gameOver = true;
+      if (score > best) {
+        best = score;
+        bestEl.textContent = best;
+        try { localStorage.setItem('velvook_best', String(best)); } catch (e) {}
+      }
+      ovTitle.textContent = 'Game over';
+      ovSub.textContent = 'Score ' + score + '  ·  Best ' + best;
+      overlay.classList.remove('hidden');
+    }
+
+    // ----- Update one physics step -----
+    function update() {
+      frame++;
+
+      // Difficulty ramps slowly with distance
+      if (speed < MAX_SPEED) speed += 0.002;
+
+      // Player physics
+      player.vy += GRAVITY;
+      player.y += player.vy;
+      if (player.y >= GROUND_Y) {
+        player.y = GROUND_Y;
+        player.vy = 0;
+        player.onGround = true;
+      }
+
+      // Spawn logic
+      spawnTimer++;
+      if (spawnTimer >= nextSpawn) {
+        spawnObstacle();
+        spawnTimer = 0;
+        // Next gap scales a bit with speed so it stays fair
+        nextSpawn = 55 + Math.random() * 60 + (MAX_SPEED - speed) * 2;
+      }
+
+      // Move obstacles + score + collision
+      for (var i = obstacles.length - 1; i >= 0; i--) {
+        var o = obstacles[i];
+        o.x -= speed;
+        if (!o.passed && (o.x + o.w) < player.x) {
+          o.passed = true;
+          score++;
+          scoreEl.textContent = score;
+        }
+        if (hits(player, o)) { endGame(); }
+        if (o.x + o.w < -20) obstacles.splice(i, 1);
+      }
+    }
+
+    // ----- Draw the rocket (simple shape sprite) -----
+    function drawRocket(x, yBase) {
+      var w = player.w, h = player.h;
+      var top = yBase - h;
+      ctx.save();
+      ctx.translate(x, top);
+
+      // Flame (flickers) when rising
+      var flame = 6 + (Math.sin(frame * 0.6) * 3) + (player.vy < 0 ? 6 : 0);
+      ctx.fillStyle = COL.flame;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.35, h);
+      ctx.lineTo(w * 0.65, h);
+      ctx.lineTo(w * 0.5, h + flame);
+      ctx.closePath();
+      ctx.fill();
+
+      // Body
+      ctx.fillStyle = COL.rocketBody;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, 0);           // nose
+      ctx.quadraticCurveTo(w, h * 0.5, w * 0.72, h);
+      ctx.lineTo(w * 0.28, h);
+      ctx.quadraticCurveTo(0, h * 0.5, w * 0.5, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Window
+      ctx.fillStyle = COL.rocket;
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.42, w * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fins
+      ctx.fillStyle = COL.obstacleEdge;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.28, h * 0.7); ctx.lineTo(w * 0.1, h); ctx.lineTo(w * 0.3, h);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(w * 0.72, h * 0.7); ctx.lineTo(w * 0.9, h); ctx.lineTo(w * 0.7, h);
+      ctx.closePath(); ctx.fill();
+
+      ctx.restore();
+    }
+
+    // ----- Draw an asteroid obstacle -----
+    function drawObstacle(o) {
+      ctx.fillStyle = COL.obstacle;
+      ctx.strokeStyle = COL.obstacleEdge;
+      ctx.lineWidth = 2;
+      var x = o.x, y = o.y - o.h, w = o.w, h = o.h;
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.2, y);
+      ctx.lineTo(x + w * 0.8, y + h * 0.1);
+      ctx.lineTo(x + w, y + h * 0.55);
+      ctx.lineTo(x + w * 0.7, y + h);
+      ctx.lineTo(x + w * 0.2, y + h);
+      ctx.lineTo(x, y + h * 0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // ----- Render the whole frame -----
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Ground
+      ctx.fillStyle = COL.ground;
+      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      ctx.strokeStyle = COL.groundLine;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      ctx.lineTo(W, GROUND_Y);
+      ctx.stroke();
+
+      // Moving ground dashes for a sense of speed
+      ctx.strokeStyle = 'rgba(199,125,255,0.35)';
+      ctx.lineWidth = 2;
+      var dashOffset = (frame * speed) % 40;
+      for (var dx = -dashOffset; dx < W; dx += 40) {
+        ctx.beginPath();
+        ctx.moveTo(dx, GROUND_Y + 22);
+        ctx.lineTo(dx + 18, GROUND_Y + 22);
+        ctx.stroke();
+      }
+
+      // Obstacles + rocket
+      for (var i = 0; i < obstacles.length; i++) drawObstacle(obstacles[i]);
+      drawRocket(player.x, player.y);
+    }
+
+    // ----- Main loop -----
+    function loop() {
+      if (running) update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // ----- Input wiring -----
+    window.addEventListener('keydown', function (e) {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.key === ' ' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        jump();
+      }
+    });
+    // Tap / click anywhere on the canvas shell triggers a jump/start
+    var shell = canvas.parentElement;
+    shell.addEventListener('mousedown', function (e) { e.preventDefault(); jump(); });
+    shell.addEventListener('touchstart', function (e) { e.preventDefault(); jump(); }, { passive: false });
+
+    // Kick off the render loop (game waits on overlay until first input)
+    draw();
+    loop();
+
+    // Expose a tiny handle for debugging / headless checks
+    window.__velvookGame = {
+      start: startGame, jump: jump,
+      state: function () { return { running: running, gameOver: gameOver, score: score }; }
+    };
+  })();
+
+  // Footer year
+  document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
