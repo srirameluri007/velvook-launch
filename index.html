@@ -178,8 +178,8 @@
     #game {
       display: block;
       width: 100%;
-      height: auto;       /* keeps 2:1 aspect from attribute ratio */
-      touch-action: manipulation;
+      height: auto;       /* keeps 8:3 aspect from attribute ratio */
+      touch-action: none; /* allow drag control without page scroll */
     }
 
     /* Overlay (start / game over) */
@@ -238,20 +238,20 @@
     <!-- ================= GAME ================= -->
     <section class="game-section" aria-label="Mini game">
       <div class="game-head">
-        <h2>🚀 Rocket Run</h2>
-        <div class="score">Score <span id="score">0</span> &nbsp;·&nbsp; Best <span id="best">0</span></div>
-        <div class="hint">Press <strong>Space</strong> / tap / click to jump</div>
+        <h2>👾 Velvook Defender</h2>
+        <div class="score">Score <span id="score">0</span> &nbsp;·&nbsp; Best <span id="best">0</span> &nbsp;·&nbsp; Lives <span id="lives">3</span></div>
+        <div class="hint">Move <strong>← →</strong> / <strong>A D</strong> / drag &nbsp;·&nbsp; Shoot <strong>Space</strong> / tap</div>
       </div>
 
       <div class="canvas-shell">
         <!-- Internal resolution is fixed; CSS scales it responsively -->
         <canvas id="game" width="800" height="300" role="img"
-                aria-label="Velvook rocket jump game"></canvas>
+                aria-label="Velvook space shooter game"></canvas>
 
         <!-- Start / Game-over overlay -->
         <div class="overlay" id="overlay">
-          <div class="title" id="ov-title">Rocket Run</div>
-          <div class="sub" id="ov-sub">Jump the asteroids. How far can you fly?</div>
+          <div class="title" id="ov-title">Velvook Defender</div>
+          <div class="sub" id="ov-sub">Shoot the descending asteroids. Don't let them reach the bottom!</div>
           <div class="cta">Press Space / tap to play</div>
         </div>
       </div>
@@ -312,12 +312,20 @@
 
 
   /* ================================================================
-     2) GAME — "Rocket Run": a Chrome-dino-style endless runner.
-     A little rocket hops over asteroid obstacles. Vanilla JS on a
-     fixed-resolution <canvas> (800x300), scaled by CSS.
-     Keyboard (Space/ArrowUp) + touch/click controls.
+     2) GAME — "Velvook Defender": a vertical space shooter.
+     A player ship sits near the bottom and shoots descending
+     asteroids/enemies. Vanilla JS on a fixed-resolution <canvas>
+     (800x300), scaled responsively by CSS.
+       Controls:
+         - Move:  ArrowLeft/ArrowRight or A/D, or drag (touch/mouse)
+         - Shoot: Space, or tap/click; auto-fire while a touch is held
+       Rules:
+         - Shoot an enemy -> +points
+         - Enemy hits the ship OR reaches the bottom -> lose a life
+         - 0 lives -> game over (overlay shows Score + Best)
+       Best score persists in localStorage (skips gracefully if blocked).
      ================================================================ */
-  (function rocketRun() {
+  (function spaceShooter() {
     var canvas = document.getElementById('game');
     var ctx = canvas.getContext('2d');
     var W = canvas.width;   // 800 internal units
@@ -325,42 +333,49 @@
 
     // ----- Palette (matches the purple theme) -----
     var COL = {
-      ground:  '#3a1f55',
-      groundLine: '#6B2D8B',
-      rocket:  '#c77dff',
-      rocketBody: '#a855d6',
-      flame:   '#ffd166',
-      obstacle:'#6B2D8B',
-      obstacleEdge: '#a855d6',
-      text:    '#f3ebfb'
+      ship:       '#c77dff',
+      shipBody:   '#a855d6',
+      shipDark:   '#6B2D8B',
+      bullet:     '#ffd166',
+      enemy:      '#6B2D8B',
+      enemyEdge:  '#c77dff',
+      enemyCore:  '#a855d6',
+      text:       '#f3ebfb'
     };
 
-    // ----- World constants -----
-    var GROUND_Y = H - 48;        // y of the ground surface
-    var GRAVITY  = 0.9;
-    var JUMP_V   = -15.5;
-    var START_SPEED = 6;
-    var MAX_SPEED   = 14;
+    // ----- Tunables -----
+    var START_LIVES = 3;
+    var SHOOT_COOLDOWN = 12;     // frames between shots
+    var BULLET_SPEED = 8;
+    var MOVE_SPEED = 7;          // keyboard move px/frame
+    var ENEMY_MIN_SPEED = 1.1;
+    var ENEMY_MAX_SPEED = 2.8;
 
-    // ----- Player (the rocket) -----
-    var player = {
-      x: 90, y: GROUND_Y, w: 34, h: 34,
-      vy: 0, onGround: true
-    };
+    // ----- Player ship -----
+    var player = { x: W / 2, y: H - 30, w: 34, h: 26 };
 
     // ----- Game state -----
-    var obstacles = [];
-    var speed = START_SPEED;
+    var bullets = [];
+    var enemies = [];
     var score = 0;
     var best = 0;
-    var spawnTimer = 0;
-    var nextSpawn = 70;
+    var lives = START_LIVES;
     var running = false;
     var gameOver = false;
     var frame = 0;
+    var shootTimer = 0;
+    var spawnTimer = 0;
+    var nextSpawn = 50;
+    var difficulty = 0;
+
+    // ----- Input flags -----
+    var keyLeft = false, keyRight = false, keyShoot = false;
+    var pointerActive = false;   // drag/auto-fire while a touch/mouse is held
+    var pointerX = null;
 
     var scoreEl = document.getElementById('score');
     var bestEl  = document.getElementById('best');
+    var livesEl = document.getElementById('lives');
     var overlay = document.getElementById('overlay');
     var ovTitle = document.getElementById('ov-title');
     var ovSub   = document.getElementById('ov-sub');
@@ -368,22 +383,30 @@
     // Restore best score if available (localStorage may be blocked on file://)
     try {
       var saved = window.localStorage && localStorage.getItem('velvook_best');
-      if (saved) { best = parseInt(saved, 10) || 0; bestEl.textContent = best; }
+      if (saved) { best = parseInt(saved, 10) || 0; }
     } catch (e) { /* ignore */ }
+    if (bestEl) bestEl.textContent = best;
+
+    function syncHud() {
+      if (scoreEl) scoreEl.textContent = score;
+      if (bestEl)  bestEl.textContent = best;
+      if (livesEl) livesEl.textContent = lives;
+    }
 
     // ----- Reset / start a fresh run -----
     function reset() {
-      obstacles = [];
-      speed = START_SPEED;
+      bullets = [];
+      enemies = [];
       score = 0;
-      spawnTimer = 0;
-      nextSpawn = 70;
+      lives = START_LIVES;
       frame = 0;
-      player.y = GROUND_Y;
-      player.vy = 0;
-      player.onGround = true;
+      shootTimer = 0;
+      spawnTimer = 0;
+      nextSpawn = 50;
+      difficulty = 0;
       gameOver = false;
-      scoreEl.textContent = '0';
+      player.x = W / 2;
+      syncHud();
     }
 
     function startGame() {
@@ -392,176 +415,237 @@
       overlay.classList.add('hidden');
     }
 
-    // ----- Jump action (shared by all inputs) -----
-    function jump() {
+    // ----- Fire a bullet (respects cooldown) -----
+    function shoot() {
+      if (!running) return;
+      if (shootTimer > 0) return;
+      bullets.push({ x: player.x, y: player.y - player.h / 2, r: 3 });
+      shootTimer = SHOOT_COOLDOWN;
+    }
+
+    // ----- Primary action: start if idle, else shoot -----
+    function primary() {
       if (!running) { startGame(); return; }
-      if (player.onGround) {
-        player.vy = JUMP_V;
-        player.onGround = false;
-      }
+      shoot();
     }
 
-    // ----- Spawn an asteroid obstacle -----
-    function spawnObstacle() {
-      var tall = Math.random() < 0.3;
-      var h = tall ? 46 : 30;
-      var w = 20 + Math.random() * 22;
-      obstacles.push({ x: W + 10, y: GROUND_Y, w: w, h: h, passed: false });
+    // ----- Spawn a descending enemy asteroid -----
+    function spawnEnemy() {
+      var size = 20 + Math.random() * 20;
+      var sp = ENEMY_MIN_SPEED + Math.random() * (ENEMY_MAX_SPEED - ENEMY_MIN_SPEED) + difficulty;
+      enemies.push({
+        x: size + Math.random() * (W - size * 2),
+        y: -size,
+        r: size / 2,
+        speed: sp,
+        spin: Math.random() * Math.PI,
+        spinV: (Math.random() - 0.5) * 0.08
+      });
     }
 
-    // ----- Collision test (AABB, slightly forgiving) -----
-    function hits(a, b) {
-      var pad = 4;
-      return (a.x + pad) < (b.x + b.w) &&
-             (a.x + a.w - pad) > b.x &&
-             (a.y - a.h + pad) < (b.y) &&
-             (a.y) > (b.y - b.h + pad);
+    // ----- Lose one life; end the game at zero -----
+    function loseLife() {
+      lives--;
+      if (livesEl) livesEl.textContent = lives;
+      if (lives <= 0) endGame();
     }
 
     // ----- End the run -----
     function endGame() {
       running = false;
       gameOver = true;
+      lives = 0;
       if (score > best) {
         best = score;
-        bestEl.textContent = best;
         try { localStorage.setItem('velvook_best', String(best)); } catch (e) {}
       }
+      syncHud();
+      // Show LAST score and BEST score before replay (requested feature)
       ovTitle.textContent = 'Game over';
-      ovSub.textContent = 'Score ' + score + '  ·  Best ' + best;
+      ovSub.textContent = 'Score: ' + score + '   Best: ' + best + '   —   Press Space / tap to play again';
       overlay.classList.remove('hidden');
     }
 
-    // ----- Update one physics step -----
+    // ----- Update one step -----
     function update() {
       frame++;
+      if (shootTimer > 0) shootTimer--;
 
-      // Difficulty ramps slowly with distance
-      if (speed < MAX_SPEED) speed += 0.002;
+      // Slowly ramp difficulty
+      difficulty = Math.min(2.2, frame / 2600);
 
-      // Player physics
-      player.vy += GRAVITY;
-      player.y += player.vy;
-      if (player.y >= GROUND_Y) {
-        player.y = GROUND_Y;
-        player.vy = 0;
-        player.onGround = true;
+      // --- Player movement (keyboard) ---
+      if (keyLeft)  player.x -= MOVE_SPEED;
+      if (keyRight) player.x += MOVE_SPEED;
+      // --- Player movement (drag) ---
+      if (pointerActive && pointerX !== null) {
+        // ease toward pointer for smooth drag
+        player.x += (pointerX - player.x) * 0.5;
+      }
+      // Clamp inside the field
+      var halfW = player.w / 2;
+      if (player.x < halfW) player.x = halfW;
+      if (player.x > W - halfW) player.x = W - halfW;
+
+      // --- Auto-fire while a touch/mouse is held, or Space held ---
+      if (keyShoot || pointerActive) shoot();
+
+      // --- Bullets ---
+      for (var b = bullets.length - 1; b >= 0; b--) {
+        bullets[b].y -= BULLET_SPEED;
+        if (bullets[b].y < -10) bullets.splice(b, 1);
       }
 
-      // Spawn logic
+      // --- Spawn enemies ---
       spawnTimer++;
       if (spawnTimer >= nextSpawn) {
-        spawnObstacle();
+        spawnEnemy();
         spawnTimer = 0;
-        // Next gap scales a bit with speed so it stays fair
-        nextSpawn = 55 + Math.random() * 60 + (MAX_SPEED - speed) * 2;
+        nextSpawn = Math.max(18, 50 - difficulty * 12 + Math.random() * 30);
       }
 
-      // Move obstacles + score + collision
-      for (var i = obstacles.length - 1; i >= 0; i--) {
-        var o = obstacles[i];
-        o.x -= speed;
-        if (!o.passed && (o.x + o.w) < player.x) {
-          o.passed = true;
-          score++;
-          scoreEl.textContent = score;
+      // --- Enemies: move, collide, bottom-check ---
+      for (var i = enemies.length - 1; i >= 0; i--) {
+        var en = enemies[i];
+        en.y += en.speed;
+        en.spin += en.spinV;
+
+        // Bullet hits enemy?
+        var killed = false;
+        for (var j = bullets.length - 1; j >= 0; j--) {
+          var bu = bullets[j];
+          var dx = bu.x - en.x, dy = bu.y - en.y;
+          if (dx * dx + dy * dy <= (en.r + bu.r) * (en.r + bu.r)) {
+            bullets.splice(j, 1);
+            killed = true;
+            break;
+          }
         }
-        if (hits(player, o)) { endGame(); }
-        if (o.x + o.w < -20) obstacles.splice(i, 1);
+        if (killed) {
+          enemies.splice(i, 1);
+          score += 10;
+          if (scoreEl) scoreEl.textContent = score;
+          continue;
+        }
+
+        // Enemy collides with the ship?
+        var pdx = en.x - player.x, pdy = en.y - player.y;
+        var combo = en.r + Math.max(player.w, player.h) / 2;
+        if (pdx * pdx + pdy * pdy <= combo * combo) {
+          enemies.splice(i, 1);
+          loseLife();
+          continue;
+        }
+
+        // Enemy reached the bottom?
+        if (en.y - en.r > H) {
+          enemies.splice(i, 1);
+          loseLife();
+          continue;
+        }
       }
     }
 
-    // ----- Draw the rocket (simple shape sprite) -----
-    function drawRocket(x, yBase) {
-      var w = player.w, h = player.h;
-      var top = yBase - h;
+    // ----- Draw the player ship -----
+    function drawShip() {
+      var x = player.x, y = player.y, w = player.w, h = player.h;
       ctx.save();
-      ctx.translate(x, top);
+      ctx.translate(x, y);
 
-      // Flame (flickers) when rising
-      var flame = 6 + (Math.sin(frame * 0.6) * 3) + (player.vy < 0 ? 6 : 0);
-      ctx.fillStyle = COL.flame;
+      // Thruster glow
+      var glow = 4 + Math.abs(Math.sin(frame * 0.4)) * 5;
+      ctx.fillStyle = COL.bullet;
+      ctx.globalAlpha = 0.85;
       ctx.beginPath();
-      ctx.moveTo(w * 0.35, h);
-      ctx.lineTo(w * 0.65, h);
-      ctx.lineTo(w * 0.5, h + flame);
+      ctx.moveTo(-5, h / 2);
+      ctx.lineTo(5, h / 2);
+      ctx.lineTo(0, h / 2 + glow);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Hull (triangle-ish ship pointing up)
+      ctx.fillStyle = COL.shipBody;
+      ctx.beginPath();
+      ctx.moveTo(0, -h / 2);              // nose
+      ctx.lineTo(w / 2, h / 2);           // right base
+      ctx.lineTo(w * 0.22, h / 2 - 4);
+      ctx.lineTo(-w * 0.22, h / 2 - 4);
+      ctx.lineTo(-w / 2, h / 2);          // left base
       ctx.closePath();
       ctx.fill();
 
-      // Body
-      ctx.fillStyle = COL.rocketBody;
+      // Cockpit
+      ctx.fillStyle = COL.ship;
       ctx.beginPath();
-      ctx.moveTo(w * 0.5, 0);           // nose
-      ctx.quadraticCurveTo(w, h * 0.5, w * 0.72, h);
-      ctx.lineTo(w * 0.28, h);
-      ctx.quadraticCurveTo(0, h * 0.5, w * 0.5, 0);
-      ctx.closePath();
+      ctx.arc(0, -h * 0.05, w * 0.12, 0, Math.PI * 2);
       ctx.fill();
 
-      // Window
-      ctx.fillStyle = COL.rocket;
+      // Center line accent
+      ctx.strokeStyle = COL.shipDark;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(w * 0.5, h * 0.42, w * 0.14, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Fins
-      ctx.fillStyle = COL.obstacleEdge;
-      ctx.beginPath();
-      ctx.moveTo(w * 0.28, h * 0.7); ctx.lineTo(w * 0.1, h); ctx.lineTo(w * 0.3, h);
-      ctx.closePath(); ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(w * 0.72, h * 0.7); ctx.lineTo(w * 0.9, h); ctx.lineTo(w * 0.7, h);
-      ctx.closePath(); ctx.fill();
+      ctx.moveTo(0, -h / 2);
+      ctx.lineTo(0, h / 2 - 4);
+      ctx.stroke();
 
       ctx.restore();
     }
 
-    // ----- Draw an asteroid obstacle -----
-    function drawObstacle(o) {
-      ctx.fillStyle = COL.obstacle;
-      ctx.strokeStyle = COL.obstacleEdge;
+    // ----- Draw an enemy asteroid -----
+    function drawEnemy(en) {
+      ctx.save();
+      ctx.translate(en.x, en.y);
+      ctx.rotate(en.spin);
+      ctx.fillStyle = COL.enemy;
+      ctx.strokeStyle = COL.enemyEdge;
       ctx.lineWidth = 2;
-      var x = o.x, y = o.y - o.h, w = o.w, h = o.h;
+      var r = en.r;
       ctx.beginPath();
-      ctx.moveTo(x + w * 0.2, y);
-      ctx.lineTo(x + w * 0.8, y + h * 0.1);
-      ctx.lineTo(x + w, y + h * 0.55);
-      ctx.lineTo(x + w * 0.7, y + h);
-      ctx.lineTo(x + w * 0.2, y + h);
-      ctx.lineTo(x, y + h * 0.4);
+      // Jagged rock polygon
+      var pts = 7;
+      for (var k = 0; k < pts; k++) {
+        var ang = (k / pts) * Math.PI * 2;
+        var rr = r * (0.72 + ((k % 2) ? 0.28 : 0.1));
+        var px = Math.cos(ang) * rr;
+        var py = Math.sin(ang) * rr;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      // Core
+      ctx.fillStyle = COL.enemyCore;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     // ----- Render the whole frame -----
     function draw() {
       ctx.clearRect(0, 0, W, H);
 
-      // Ground
-      ctx.fillStyle = COL.ground;
-      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
-      ctx.strokeStyle = COL.groundLine;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, GROUND_Y);
-      ctx.lineTo(W, GROUND_Y);
-      ctx.stroke();
-
-      // Moving ground dashes for a sense of speed
-      ctx.strokeStyle = 'rgba(199,125,255,0.35)';
-      ctx.lineWidth = 2;
-      var dashOffset = (frame * speed) % 40;
-      for (var dx = -dashOffset; dx < W; dx += 40) {
-        ctx.beginPath();
-        ctx.moveTo(dx, GROUND_Y + 22);
-        ctx.lineTo(dx + 18, GROUND_Y + 22);
-        ctx.stroke();
+      // Subtle starfield inside the play area for depth
+      ctx.fillStyle = 'rgba(199,125,255,0.25)';
+      for (var s = 0; s < 36; s++) {
+        var sx = (s * 97 + (frame * 0.6)) % W;
+        var sy = (s * 53) % H;
+        ctx.fillRect(sx, sy, 2, 2);
       }
 
-      // Obstacles + rocket
-      for (var i = 0; i < obstacles.length; i++) drawObstacle(obstacles[i]);
-      drawRocket(player.x, player.y);
+      for (var i = 0; i < enemies.length; i++) drawEnemy(enemies[i]);
+
+      // Bullets
+      ctx.fillStyle = COL.bullet;
+      for (var b = 0; b < bullets.length; b++) {
+        ctx.beginPath();
+        ctx.arc(bullets[b].x, bullets[b].y, bullets[b].r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(bullets[b].x - 1, bullets[b].y, 2, 8);
+      }
+
+      drawShip();
     }
 
     // ----- Main loop -----
@@ -571,17 +655,60 @@
       requestAnimationFrame(loop);
     }
 
-    // ----- Input wiring -----
+    // ----- Convert a client coordinate to internal canvas X -----
+    function clientToCanvasX(clientX) {
+      var rect = canvas.getBoundingClientRect();
+      var scale = W / (rect.width || W);
+      return (clientX - rect.left) * scale;
+    }
+
+    // ----- Keyboard input -----
     window.addEventListener('keydown', function (e) {
-      if (e.code === 'Space' || e.code === 'ArrowUp' || e.key === ' ' || e.key === 'ArrowUp') {
+      var k = e.key;
+      if (k === 'ArrowLeft' || k === 'a' || k === 'A') { keyLeft = true; e.preventDefault(); }
+      else if (k === 'ArrowRight' || k === 'd' || k === 'D') { keyRight = true; e.preventDefault(); }
+      else if (e.code === 'Space' || k === ' ') {
         e.preventDefault();
-        jump();
+        if (!running) { startGame(); } else { keyShoot = true; shoot(); }
       }
     });
-    // Tap / click anywhere on the canvas shell triggers a jump/start
+    window.addEventListener('keyup', function (e) {
+      var k = e.key;
+      if (k === 'ArrowLeft' || k === 'a' || k === 'A') keyLeft = false;
+      else if (k === 'ArrowRight' || k === 'd' || k === 'D') keyRight = false;
+      else if (e.code === 'Space' || k === ' ') keyShoot = false;
+    });
+
+    // ----- Pointer input (mouse + touch): drag to move, hold to fire -----
     var shell = canvas.parentElement;
-    shell.addEventListener('mousedown', function (e) { e.preventDefault(); jump(); });
-    shell.addEventListener('touchstart', function (e) { e.preventDefault(); jump(); }, { passive: false });
+
+    function pointerDown(clientX) {
+      if (!running) { startGame(); return; }
+      pointerActive = true;
+      pointerX = clientToCanvasX(clientX);
+      shoot();
+    }
+    function pointerMove(clientX) {
+      if (pointerActive) pointerX = clientToCanvasX(clientX);
+    }
+    function pointerUp() {
+      pointerActive = false;
+      pointerX = null;
+    }
+
+    shell.addEventListener('mousedown', function (e) { e.preventDefault(); pointerDown(e.clientX); });
+    window.addEventListener('mousemove', function (e) { pointerMove(e.clientX); });
+    window.addEventListener('mouseup', pointerUp);
+
+    shell.addEventListener('touchstart', function (e) {
+      e.preventDefault();
+      if (e.touches.length) pointerDown(e.touches[0].clientX);
+    }, { passive: false });
+    shell.addEventListener('touchmove', function (e) {
+      e.preventDefault();
+      if (e.touches.length) pointerMove(e.touches[0].clientX);
+    }, { passive: false });
+    shell.addEventListener('touchend', function (e) { e.preventDefault(); pointerUp(); }, { passive: false });
 
     // Kick off the render loop (game waits on overlay until first input)
     draw();
@@ -589,8 +716,18 @@
 
     // Expose a tiny handle for debugging / headless checks
     window.__velvookGame = {
-      start: startGame, jump: jump,
-      state: function () { return { running: running, gameOver: gameOver, score: score }; }
+      start: startGame,
+      shoot: shoot,
+      // Advance N frames deterministically (used by headless tests)
+      step: function (n) { for (var i = 0; i < (n || 1); i++) update(); },
+      spawn: spawnEnemy,
+      state: function () {
+        return {
+          running: running, gameOver: gameOver,
+          score: score, best: best, lives: lives,
+          enemies: enemies.length, bullets: bullets.length
+        };
+      }
     };
   })();
 
