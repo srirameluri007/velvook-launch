@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Velvook — Launching soon</title>
-  <meta name="description" content="Velvook is launching soon." />
+  <title>Velvook — Free PDF Editor &amp; Canada CRS Calculator</title>
+  <meta name="description" content="Velvook offers free online tools: edit PDFs in your browser with no install, no upload and no account, and calculate your Express Entry CRS score under Canada's November 2026 rules." />
   <!-- ============================================================
        Velvook "Launching soon" — single-page static site.
        Premium dark-purple theme. Brand purple: #6B2D8B.
@@ -222,6 +222,115 @@
       font-size: 13px;
     }
 
+    /* ---------- Nav ---------- */
+    .topnav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px 22px;
+      padding: 18px 0 0;
+    }
+    .topnav a {
+      color: var(--text-dim);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .topnav a:hover { color: var(--text); }
+    /* ---------- Hero additions ---------- */
+    .hero-sub {
+      max-width: 620px;
+      margin: 14px auto 0;
+      font-size: clamp(15px, 3vw, 18px);
+      line-height: 1.6;
+      color: var(--text-dim);
+    }
+    .hero-cta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 26px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 12px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(199,125,255,0.45);
+      background: rgba(107,45,139,0.25);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn:hover { background: rgba(107,45,139,0.45); }
+    .btn-primary {
+      background: var(--brand);
+      border-color: var(--brand-light);
+    }
+    .btn-primary:hover { background: var(--brand-light); }
+    /* ---------- Content sections ---------- */
+    .section {
+      margin-top: 26px;
+      background: linear-gradient(180deg, rgba(30,15,49,0.9), rgba(12,7,18,0.9));
+      border: 1px solid rgba(199,125,255,0.22);
+      border-radius: var(--radius);
+      padding: 26px 26px 30px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    .section h2 {
+      margin: 0 0 12px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .section p {
+      margin: 0 0 12px;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text-dim);
+    }
+    .section p strong { color: var(--text); }
+    .section a { color: var(--brand-glow); }
+    .section-intro { font-size: 16px; }
+    .tools-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .card {
+      border: 1px solid rgba(199,125,255,0.25);
+      border-radius: 14px;
+      padding: 20px;
+      background: rgba(12,7,18,0.6);
+    }
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+    .card p {
+      margin: 0 0 16px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .faq-item { margin-top: 16px; }
+    .faq-item h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+    }
+    .faq-item p { margin: 0; }
+    .site-footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--text-dim);
+      font-size: 13px;
+      line-height: 2;
+    }
+    .site-footer a { color: var(--text-dim); text-decoration: none; }
+    .site-footer a:hover { color: var(--text); }
+    @media (max-width: 640px) {
+      .tools-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 520px) {
       .game-head .hint { width: 100%; }
     }
@@ -229,19 +338,88 @@
 <!-- Google AdSense: verifies this site for the Velvook AdSense account (pub-3015668751407691) -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3015668751407691"
      crossorigin="anonymous"></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebSite","name":"Velvook","url":"https://velvook.com/","description":"Free online tools: a PDF editor and a Canada Express Entry CRS calculator.","inLanguage":"en"}
+</script>
 </head>
 <body>
   <!-- Decorative starfield -->
   <canvas id="starfield" aria-hidden="true"></canvas>
 
   <div class="wrap">
+    <nav class="topnav"><a href="#tools">Tools</a><a href="#about">About</a><a href="#faq">FAQ</a><a href="#privacy">Privacy</a><a href="#contact">Contact</a></nav>
     <!-- ================= HERO ================= -->
     <header class="hero">
       <img class="brand-logo" src="images/logo-wordmark.png" alt="Velvook logo" width="170" height="98" />
       <h1 class="wordmark">Velvook</h1>
-      <p class="tagline">Launching soon.</p>
+      <p class="tagline">Free tools that respect your time.</p>
+      <p class="hero-sub">Velvook builds free, no-sign-up online tools. Edit a PDF right in your browser — your files never leave your device — or work out your Express Entry CRS score under IRCC's latest rules.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://pdf.velvook.com/">Edit a PDF — free</a>
+        <a class="btn" href="https://crs.velvook.com/">Calculate my CRS score</a>
+      </div>
       <div class="rocket" aria-hidden="true"><span>🚀</span></div>
     </header>
+
+    <!-- ================= TOOLS ================= -->
+    <section class="section" id="tools" aria-label="Free tools">
+      <h2>Free tools</h2>
+      <p class="section-intro">Two free tools, live now. No install, no account, no subscription for the core features.</p>
+      <div class="tools-grid">
+        <article class="card">
+          <h3>Free PDF Editor</h3>
+          <p>Edit, annotate, sign and merge PDFs right in your browser. Add text and images, fill in forms, highlight, and download the finished file. No install, no upload and no account — your PDF never leaves your device.</p>
+          <a class="btn btn-primary" href="https://pdf.velvook.com/">Open the PDF editor</a>
+        </article>
+        <article class="card">
+          <h3>Canada CRS Calculator</h3>
+          <p>Work out your Express Entry Comprehensive Ranking System (CRS) score under IRCC's November 3, 2026 rules, with a maximum of 1,270 points. Includes provincial nominee (PNP) calculators for nine provinces and a finder for high-wage occupations.</p>
+          <a class="btn btn-primary" href="https://crs.velvook.com/">Calculate my CRS score</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= ABOUT ================= -->
+    <section class="section" id="about" aria-label="About Velvook">
+      <h2>About Velvook</h2>
+      <p>Velvook is a small, independent project building free, practical online tools. It started with a simple idea: the everyday tools people need — editing a PDF, checking an immigration score — should be free, fast, and private, without accounts, installs, or subscriptions standing in the way.</p>
+      <p>Velvook is made in Toronto, Canada. The PDF editor and the CRS calculator are the first two tools, and more are planned. If a tool is missing something you need, or something is not working, write to <a href="mailto:sriram@velvook.com">sriram@velvook.com</a>.</p>
+    </section>
+
+    <!-- ================= PRIVACY ================= -->
+    <section class="section" id="privacy" aria-label="Privacy">
+      <h2>Privacy</h2>
+      <p><strong>Your files stay yours.</strong> The PDF editor runs entirely in your browser: the PDF you open is processed on your own device and is never uploaded to a server. The CRS calculator likewise runs in your browser, and the scores you enter are not sent anywhere unless you choose to email yourself a report.</p>
+      <p><strong>Analytics and advertising.</strong> This site uses Google Analytics to understand which pages are visited, and Google AdSense to show ads. Google and its partners use cookies to serve ads based on your prior visits to this and other websites. You can opt out of personalised advertising at <a href="https://www.google.com/settings/ads">google.com/settings/ads</a>, and you can read Google's privacy policy at <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. We do not sell personal information.</p>
+      <p><strong>Contact.</strong> If you email us, we use your message only to reply to you.</p>
+    </section>
+
+    <!-- ================= FAQ ================= -->
+    <section class="section" id="faq" aria-label="Frequently asked questions">
+      <h2>Frequently asked questions</h2>
+      <div class="faq-item">
+        <h3>Is the PDF editor really free?</h3>
+        <p>Yes. Editing, annotating, signing and downloading PDFs is free, with no account and no install. The editor works in your browser on desktop and mobile.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Do you upload my PDF to a server?</h3>
+        <p>No. The PDF editor processes your file on your own device. Your document is never uploaded, stored, or shared.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Is the CRS calculator up to date?</h3>
+        <p>Yes. It follows IRCC's Express Entry rules as of November 3, 2026, including the new Labour Market Integration factor and the return of job-offer points for high-wage occupations. The maximum score is 1,270 points. Draw cut-offs change with every round, so treat any score as a guide, not a guarantee of an invitation.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How do I contact Velvook?</h3>
+        <p>Write to <a href="mailto:sriram@velvook.com">sriram@velvook.com</a>.</p>
+      </div>
+    </section>
+
+    <!-- ================= CONTACT ================= -->
+    <section class="section" id="contact" aria-label="Contact">
+      <h2>Contact</h2>
+      <p>Questions, bug reports, or a tool you would like to see? Email <a href="mailto:sriram@velvook.com">sriram@velvook.com</a>.</p>
+    </section>
 
     <!-- ================= GAME ================= -->
     <section class="game-section" aria-label="Mini game">
@@ -265,7 +443,10 @@
       </div>
     </section>
 
-    <footer>© <span id="year"></span> Velvook</footer>
+        <footer class="site-footer">
+      <a href="#about">About</a> · <a href="#privacy">Privacy</a> · <a href="#contact">Contact</a> · <a href="https://pdf.velvook.com/">PDF Editor</a> · <a href="https://crs.velvook.com/">CRS Calculator</a><br />
+      © <span id="year"></span> Velvook · <a href="mailto:sriram@velvook.com">sriram@velvook.com</a>
+    </footer>
   </div>
 
   <script>
